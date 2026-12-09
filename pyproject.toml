@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Office/Business :: Financial :: Investment",
     "Typing :: Typed",
 ]
@@ -55,6 +56,8 @@ packages = ["bursakit"]
 
 [tool.hatch.build.targets.sdist]
 include = ["bursakit", "tests", "tests_live", "docs", "README.md", "CHANGELOG.md", "LICENSE"]
+# The README loads its chart from GitHub; the source archive does not need it.
+exclude = ["docs/img"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

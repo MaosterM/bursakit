@@ -77,6 +77,15 @@ def _emit(df: pd.DataFrame, args: argparse.Namespace) -> None:
         print(f"wrote {len(df)} rows to {args.out}", file=sys.stderr)
     else:
         sys.stdout.write(text)
+    _credit(df)
+
+
+def _credit(df: pd.DataFrame) -> None:
+    """Show the source's credit line and terms on stderr, so piped CSV stays clean."""
+    credit = str(df.attrs.get("attribution") or "")
+    terms = str(df.attrs.get("terms") or "")
+    if credit:
+        print(f"{credit}. Terms: {terms}" if terms else credit, file=sys.stderr)
 
 
 def _run(args: argparse.Namespace) -> None:

@@ -44,6 +44,16 @@ def test_macro_and_listing_commands(capsys: Capture) -> None:
     assert "1155,MAYBANK,Malayan Banking Berhad,Financial Services," in capsys.readouterr().out
 
 
+def test_the_source_credit_goes_to_stderr_not_into_the_csv(capsys: Capture) -> None:
+    assert main(["opr", "--start", "2023-01-01", "--end", "2024-12-31", "--csv"]) == 0
+    out, err = capsys.readouterr()
+
+    assert "Bank Negara" not in out
+    assert err == (
+        "Source: Bank Negara Malaysia. Terms: https://www.bnm.gov.my/terms-of-use-bnm-datasets\n"
+    )
+
+
 def test_empty_result(capsys: Capture) -> None:
     assert main(["prices", "1155", "--start", "2024-01-06", "--end", "2024-01-07"]) == 0
     assert capsys.readouterr().out == "(no rows)\n"
