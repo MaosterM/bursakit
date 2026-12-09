@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, timedelta
 
 import pandas as pd
@@ -317,3 +318,10 @@ def test_cache_location_follows_the_platform(monkeypatch: pytest.MonkeyPatch) ->
     assert cache.path().parts[-2:] == ("bursakit", "Cache")
     monkeypatch.setattr(cache.sys, "platform", "linux")
     assert cache.path().parts[-2:] == (".cache", "bursakit")
+
+
+def test_the_cache_uses_wal_mode() -> None:
+    cache.info()  # creates the database
+    # WAL is stored in the database file itself, so a fresh connection sees it.
+    with sqlite3.connect(cache.path() / "bursakit.sqlite3") as con:
+        assert con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"

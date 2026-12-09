@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 (2026-12-09)
+
+- The command line prints the source's credit line and a link to its terms on stderr, as
+  BNM's and data.gov.my's terms ask. CSV written to stdout or a file is unchanged.
+- The cache uses SQLite's WAL mode, so a script can read while another process writes.
+- Tested on Python 3.14, and against the lowest version of each dependency that
+  `pyproject.toml` allows.
+- The source archive no longer includes the README chart.
+
 ## 0.1.1 (2026-11-19)
 
 First release on PyPI. No change to the library.

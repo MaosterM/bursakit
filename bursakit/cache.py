@@ -90,6 +90,7 @@ def _db() -> Iterator[sqlite3.Connection]:
     folder = path()
     folder.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(folder / "bursakit.sqlite3", timeout=30)) as con:
+        con.execute("PRAGMA journal_mode=WAL")
         con.executescript(_DDL)
         with con:  # one transaction per block
             yield con

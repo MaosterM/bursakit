@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ["3.10", "3.13"]
+        python: ["3.10", "3.13", "3.14"]
         pandas: [""]
         include:
           # The oldest pandas the package declares support for.
@@ -29,3 +29,17 @@ jobs:
       - run: mypy
       # The suite blocks sockets itself; a test that reaches for the network fails.
       - run: pytest --cov --cov-fail-under=85
+
+  minimums:
+    # Installs every runtime dependency at the lowest version pyproject.toml allows,
+    # so a ">=" that no longer holds fails here instead of on a user's machine.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+      - run: python -m pip install uv
+      - run: uv pip install --system --resolution lowest-direct . "pytest>=8"
+      - run: python -m pip list
+      - run: pytest

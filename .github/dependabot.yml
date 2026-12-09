@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Action versions in .github/workflows (checkout, setup-python, pypi-publish, ...).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Dependencies in pyproject.toml. The library declares ranges with a minimum, so
+  # Dependabot only opens a pull request when a new release falls outside a range.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    versioning-strategy: increase-if-necessary
+    groups:
+      python:
+        patterns: ["*"]

@@ -16,7 +16,7 @@ from ._util import DateLike
 from .errors import BursakitError, RateLimited, SchemaError, SourceUnavailable, TickerNotFound
 from .tickers import Ticker, resolve
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = [
     "BursakitError",
