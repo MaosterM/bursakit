@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: asking for prices earlier than what is cached could return one series on two price
+  bases after a split or bonus issue. Fetches of earlier history now overlap a week of
+  stored rows too, and the ticker's history is refetched if they disagree.
+
 ## 0.1.2 (2026-12-09)
 
 - The command line prints the source's credit line and a link to its terms on stderr, as

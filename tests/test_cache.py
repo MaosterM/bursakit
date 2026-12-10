@@ -84,6 +84,19 @@ def test_plan_fetches_only_what_is_missing() -> None:
     assert with_overlap == [("tail", D("2024-03-25"), D("2024-04-30"))]
 
 
+def test_a_head_fetch_with_overlap_reaches_into_the_stored_rows() -> None:
+    cov = Coverage(D("2024-01-01"), D("2024-03-31"), D("2024-03-31"), fetched_at=0, source="x")
+    short = Coverage(D("2024-01-01"), D("2024-01-03"), D("2024-01-03"), fetched_at=0, source="x")
+
+    assert plan(cov, D("2023-06-01"), D("2024-02-29"), now=0, ttl=60, overlap=7) == [
+        ("head", D("2023-06-01"), D("2024-01-07"))
+    ]
+    # Never past what is stored: there is nothing to compare beyond it.
+    assert plan(short, D("2023-06-01"), D("2024-01-03"), now=0, ttl=60, overlap=7) == [
+        ("head", D("2023-06-01"), D("2024-01-03"))
+    ]
+
+
 def test_plan_refetches_unsettled_rows_only_after_the_ttl() -> None:
     cov = Coverage(D("2024-01-01"), D("2024-03-31"), D("2024-03-30"), fetched_at=1000, source="x")
     assert plan(cov, D("2024-01-01"), D("2024-03-31"), now=1030, ttl=60) == []
@@ -189,6 +202,29 @@ def test_restated_history_triggers_a_full_refetch(source: FakeSource) -> None:
 def test_an_unchanged_overlap_keeps_the_stored_history(source: FakeSource) -> None:
     get(source, "2024-01-01", "2024-03-29", verify="close", overlap=7)
     get(source, "2024-01-01", "2024-04-30", verify="close", overlap=7)
+    assert len(source.calls) == 2
+
+
+def test_restated_history_found_by_a_head_fetch_triggers_a_full_refetch(
+    source: FakeSource,
+) -> None:
+    get(source, "2024-01-01", "2024-06-28", verify="close", overlap=7)
+    source.factor = 0.5  # a split after the stored range: earlier rows now come back halved
+    after = get(source, "2023-06-01", "2024-03-29", verify="close", overlap=7)
+
+    assert source.calls == [
+        (D("2024-01-01"), D("2024-06-28")),
+        (D("2023-06-01"), D("2024-01-07")),  # head, overlapping a week of stored rows
+        (D("2023-06-01"), D("2024-06-28")),  # overlap disagreed: all of it, keeping coverage
+    ]
+    assert after["close"].max() < 5  # one price basis, not two
+    cov = cache.coverage("prices", "TEST")
+    assert cov is not None and cov.covered_through == D("2024-06-28")
+
+
+def test_an_unchanged_head_overlap_keeps_the_stored_history(source: FakeSource) -> None:
+    get(source, "2024-01-01", "2024-06-28", verify="close", overlap=7)
+    get(source, "2023-06-01", "2024-03-29", verify="close", overlap=7)
     assert len(source.calls) == 2
 
 
