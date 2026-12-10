@@ -288,18 +288,18 @@ def _agrees(
 ) -> bool:
     """Do rows fetched for ``start..end`` match what is stored where they overlap?
 
-    Only settled stored rows are compared; a fetch that overlaps none agrees.
+    Only settled stored rows are compared. When the overlap holds none (say it
+    falls in a trading halt), nothing proves the two share a price basis, so
+    only a fetch with no rows at all is accepted.
     """
     lo, hi = max(start, cov.start), min(end, cov.settled_through)
-    if lo > hi:
-        return True
-    stored = _read(kind, key, lo, hi)[column]
+    stored = _read(kind, key, lo, hi)[column] if lo <= hi else None
+    if stored is None or stored.empty:
+        return new.empty
     window = (new.index >= pd.Timestamp(lo)) & (new.index <= pd.Timestamp(hi))
     fresh = new.loc[window, column]
     if not stored.index.equals(fresh.index):
         return False
-    if stored.empty:
-        return True
     drift = ((stored - fresh).abs() / stored.abs()).max()
     return bool(drift <= RESTATED)
 

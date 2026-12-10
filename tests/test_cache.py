@@ -23,12 +23,17 @@ class FakeSource:
         self.broken = False
         #: Calls from this one on (counting from 1) fail, as if the source went down.
         self.down_from: int | None = None
+        #: Days with no bars, as if trading was halted: (first, last), inclusive.
+        self.halted: tuple[date, date] | None = None
 
     def __call__(self, start: date, end: date) -> tuple[pd.DataFrame, str]:
         self.calls.append((start, end))
         if self.down_from is not None and len(self.calls) >= self.down_from:
             raise SourceUnavailable("fake: down", source="fake")
         days = pd.bdate_range(start, end)
+        if self.halted is not None:
+            first, last = self.halted
+            days = days[(days < pd.Timestamp(first)) | (days > pd.Timestamp(last))]
         price = (5 + (days.day_of_year % 40) / 10) * self.factor
         frame = pd.DataFrame(
             {
@@ -220,6 +225,28 @@ def test_restated_history_found_by_a_head_fetch_triggers_a_full_refetch(
     assert after["close"].max() < 5  # one price basis, not two
     cov = cache.coverage("prices", "TEST")
     assert cov is not None and cov.covered_through == D("2024-06-28")
+
+
+def test_a_head_overlap_with_no_stored_rows_to_compare_refetches_everything(
+    source: FakeSource,
+) -> None:
+    source.halted = (D("2024-01-01"), D("2024-01-12"))  # stored history opens with a halt
+    get(source, "2024-01-01", "2024-06-28", verify="close", overlap=7)
+    source.factor = 0.5
+    after = get(source, "2023-06-01", "2024-03-29", verify="close", overlap=7)
+
+    assert source.calls[1:] == [
+        (D("2023-06-01"), D("2024-01-07")),  # head: its overlap falls inside the halt
+        (D("2023-06-01"), D("2024-06-28")),  # nothing to compare, so nothing is trusted
+    ]
+    assert after["close"].max() < 5
+
+
+def test_an_empty_head_with_no_stored_rows_to_compare_is_accepted(source: FakeSource) -> None:
+    source.halted = (D("2023-01-01"), D("2024-01-12"))  # e.g. listed in mid-January 2024
+    get(source, "2024-01-01", "2024-06-28", verify="close", overlap=7)
+    get(source, "2023-06-01", "2024-03-29", verify="close", overlap=7)
+    assert len(source.calls) == 2  # an empty head has nothing to join, so no refetch
 
 
 def test_an_unchanged_head_overlap_keeps_the_stored_history(source: FakeSource) -> None:
