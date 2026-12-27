@@ -255,6 +255,21 @@ def test_an_unchanged_head_overlap_keeps_the_stored_history(source: FakeSource) 
     assert len(source.calls) == 2
 
 
+def test_a_refetch_of_the_range_just_fetched_is_not_sent_twice(
+    source: FakeSource, clock: list[float]
+) -> None:
+    today = TODAY.isoformat()
+    get(source, today, today, verify="close", overlap=7)
+    clock[0] += cache.TTL["prices"] + 1
+    source.factor = 2.0
+    after = get(source, today, today, verify="close", overlap=7)
+
+    # Today's row is not settled, so there is nothing to compare; the answer
+    # already covers everything a full refetch would ask for.
+    assert source.calls == [(TODAY, TODAY)] * 2
+    assert after["close"].iloc[0] == pytest.approx(2 * (5 + (TODAY.timetuple().tm_yday % 40) / 10))
+
+
 def test_refresh_discards_what_is_stored(source: FakeSource) -> None:
     get(source, "2024-01-01", "2024-03-31")
     source.factor = 2.0
