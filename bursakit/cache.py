@@ -215,7 +215,11 @@ def plan(
         tail_from = cov.settled_through + timedelta(days=1 - overlap)
         ranges.append(("tail", max(tail_from, cov.start), end))
     if start < cov.start:
-        ranges.append(("head", start, cov.start - timedelta(days=1)))
+        if overlap > 0:
+            head_to = min(cov.start + timedelta(days=overlap - 1), cov.covered_through)
+        else:
+            head_to = cov.start - timedelta(days=1)
+        ranges.append(("head", start, head_to))
     return ranges
 
 
@@ -254,37 +258,48 @@ def series(
 
     cov = coverage(kind, key)
     source = cov.source if cov else ""
-    for part, part_start, part_end in plan(
+    for _part, part_start, part_end in plan(
         cov, start, end, now=now, ttl=TTL[kind], overlap=overlap if verify else 0
     ):
         df, source = fetch(part_start, part_end)
         df = validate(df, schema, source=source)
-        if (
-            part == "tail"
-            and verify
-            and cov
-            and not _agrees(kind, key, df, cov, part_start, verify)
-        ):
-            full_start = min(start, cov.start)
-            df, source = fetch(full_start, end)  # the old history stays if this fails
+        if verify and cov and not _agrees(kind, key, df, cov, part_start, part_end, verify):
+            # Refetch everything stored as well as what was asked for, so the
+            # coverage does not shrink and the series stays on one price basis.
+            full_start, full_end = min(start, cov.start), max(end, cov.covered_through)
+            df, source = fetch(full_start, full_end)  # the old history stays if this fails
             _store(
-                kind, key, df, full_start, end, source=source, today=today, now=now, replace=True
-            )
+                kind, key, df, full_start, full_end,
+                source=source, today=today, now=now, replace=True,
+            )  # fmt: skip
             break
         _store(kind, key, df, part_start, part_end, source=source, today=today, now=now)
     return _read(kind, key, start, end), source
 
 
 def _agrees(
-    kind: str, key: str, new: pd.DataFrame, cov: Coverage, start: date, column: str
+    kind: str,
+    key: str,
+    new: pd.DataFrame,
+    cov: Coverage,
+    start: date,
+    end: date,
+    column: str,
 ) -> bool:
-    """Do freshly fetched rows match what is stored for the settled overlap?"""
-    stored = _read(kind, key, start, cov.settled_through)[column]
-    fresh = new.loc[new.index <= pd.Timestamp(cov.settled_through), column]
+    """Do rows fetched for ``start..end`` match what is stored where they overlap?
+
+    Only settled stored rows are compared. When the overlap holds none (say it
+    falls in a trading halt), nothing proves the two share a price basis, so
+    only a fetch with no rows at all is accepted.
+    """
+    lo, hi = max(start, cov.start), min(end, cov.settled_through)
+    stored = _read(kind, key, lo, hi)[column] if lo <= hi else None
+    if stored is None or stored.empty:
+        return new.empty
+    window = (new.index >= pd.Timestamp(lo)) & (new.index <= pd.Timestamp(hi))
+    fresh = new.loc[window, column]
     if not stored.index.equals(fresh.index):
         return False
-    if stored.empty:
-        return True
     drift = ((stored - fresh).abs() / stored.abs()).max()
     return bool(drift <= RESTATED)
 
