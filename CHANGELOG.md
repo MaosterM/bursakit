@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 (2026-12-27)
+
+- Fixed: asking for prices earlier than what is cached could return one series on two price
+  bases after a split or bonus issue. Fetches of earlier history now overlap a week of
+  stored rows too, and the ticker's history is refetched if they disagree.
+- If that week has no stored rows to compare, for example during a trading halt, the history
+  is refetched instead of being assumed unchanged.
+- The quickstart notebook installs what it needs and opens in Google Colab from a README badge.
+
 ## 0.1.2 (2026-12-09)
 
 - The command line prints the source's credit line and a link to its terms on stderr, as

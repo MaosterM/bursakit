@@ -5,6 +5,7 @@
 [![CI](https://github.com/MaosterM/bursakit/actions/workflows/ci.yml/badge.svg)](https://github.com/MaosterM/bursakit/actions/workflows/ci.yml)
 [![Sources checked nightly](https://img.shields.io/github/actions/workflow/status/MaosterM/bursakit/live.yml?label=sources%20checked%20nightly)](https://github.com/MaosterM/bursakit/actions/workflows/live.yml)
 [![License: MIT](https://img.shields.io/github/license/MaosterM/bursakit)](https://github.com/MaosterM/bursakit/blob/main/LICENSE)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MaosterM/bursakit/blob/main/examples/quickstart.ipynb)
 
 Bursa Malaysia stock data and Malaysian macro series as pandas DataFrames.
 Cached locally, one schema per data type, more than one source.
@@ -148,8 +149,9 @@ Set `BURSAKIT_CACHE_DIR` to move it.
 - Price, FX and OPR rows dated before today are kept permanently. Only the missing tail is fetched.
 - Today's rows expire: 15 minutes for prices, 6 hours for FX and OPR.
 - Dividends expire after 24 hours, listings after 7 days, name lookups after 30 days.
-- Each price refresh overlaps the stored history by a week. If the overlap no longer matches
-  (a split or bonus issue), the ticker's history is refetched.
+- Each fetch of later or earlier prices overlaps the stored history by a week. If the overlap
+  no longer matches (a split or bonus issue), or has no stored rows to compare (a trading
+  halt), the ticker's history is refetched.
 - `refresh=True` replaces what is stored for that ticker or series with the requested range.
   The stored rows are removed only after the new fetch succeeds, so a failed refresh loses nothing.
 
