@@ -236,9 +236,9 @@ def series(
 ) -> tuple[pd.DataFrame, str]:
     """Answer ``start..end`` (inclusive), fetching only what the cache lacks.
 
-    ``verify`` names a column to compare where a tail fetch overlaps stored
-    rows. If the values moved (a split restated the history), the whole series
-    is refetched.
+    ``verify`` names a column to compare where a tail or head fetch overlaps
+    stored rows. If the values moved (a split restated the history), or there
+    are no stored rows to compare, the whole series is refetched.
 
     ``refresh`` swaps everything stored for the series for a new fetch of
     ``start..end``. Stored rows are only removed once that fetch has succeeded.
@@ -267,7 +267,8 @@ def series(
             # Refetch everything stored as well as what was asked for, so the
             # coverage does not shrink and the series stays on one price basis.
             full_start, full_end = min(start, cov.start), max(end, cov.covered_through)
-            df, source = fetch(full_start, full_end)  # the old history stays if this fails
+            if (part_start, part_end) != (full_start, full_end):  # else df already is all of it
+                df, source = fetch(full_start, full_end)  # the old history stays if this fails
             _store(
                 kind, key, df, full_start, full_end,
                 source=source, today=today, now=now, replace=True,
