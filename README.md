@@ -5,6 +5,7 @@
 [![CI](https://github.com/MaosterM/bursakit/actions/workflows/ci.yml/badge.svg)](https://github.com/MaosterM/bursakit/actions/workflows/ci.yml)
 [![Sources checked nightly](https://img.shields.io/github/actions/workflow/status/MaosterM/bursakit/live.yml?label=sources%20checked%20nightly)](https://github.com/MaosterM/bursakit/actions/workflows/live.yml)
 [![License: MIT](https://img.shields.io/github/license/MaosterM/bursakit)](https://github.com/MaosterM/bursakit/blob/main/LICENSE)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MaosterM/bursakit/blob/main/examples/quickstart.ipynb)
 
 Bursa Malaysia stock data and Malaysian macro series as pandas DataFrames.
 Cached locally, one schema per data type, more than one source.
