@@ -187,14 +187,23 @@ def test_bnm_quotes_per_100_units_are_normalised_to_one() -> None:
     assert out["mid"].between(0.03, 0.035).all()
 
 
-def test_bnm_month_without_records_is_skipped(offline: Offline) -> None:
+@pytest.mark.parametrize(
+    "reply",
+    [
+        Response(404, '{"message":"No records found.","code":404}'),
+        # What BNM really sends for a month with no rates, e.g. on 1 January.
+        Response(200, '{"data":[],"meta":{"quote":"rm","session":"1700","total_result":0}}'),
+    ],
+)
+def test_bnm_month_without_records_is_skipped(reply: Response, offline: Offline) -> None:
     key = request_key(
         "https://api.bnm.gov.my/public/exchange-rate/USD/year/2024/month/2",
         {"session": "1700", "quote": "rm"},
     )
-    offline.transport.overrides[key] = Response(404, '{"message":"No records found.","code":404}')
+    offline.transport.overrides[key] = reply
     out = BNM().fx("USD", D("2024-01-01"), D("2024-02-29"))
     assert out.index.max() == pd.Timestamp("2024-01-31")
+    assert validate(BNM().fx("USD", D("2024-02-01"), D("2024-02-29")), FX).empty
 
 
 @pytest.mark.parametrize(
