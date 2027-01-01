@@ -2,7 +2,7 @@
 
 It turns yfinance calls into plain DataFrames, lists and dicts, and yfinance's
 exceptions into bursakit's. Everything above it (the Yahoo adapter) is tested
-offline against recorded copies of what these functions return.
+offline against made-up data shaped like what these functions return.
 """
 
 from __future__ import annotations

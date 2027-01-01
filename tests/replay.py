@@ -1,4 +1,4 @@
-"""Replay recorded source responses so the test suite never touches the network."""
+"""Stand-ins for the real sources, so the test suite never touches the network."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import pandas as pd
 
 from bursakit.errors import TickerNotFound
 from bursakit.policy import Response
+from tests import made_up
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -49,22 +50,19 @@ class FixtureTransport:
         return Response(saved["status"], saved["body"], saved.get("headers", {}))
 
 
-class RecordedYF:
-    """Stands in for ``_yf.LiveYF``: serves what yfinance returned when recorded."""
+class MadeUpYF:
+    """Stands in for ``_yf.LiveYF``: serves the made-up company in ``made_up``."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[Any, ...]] = []
-        #: Multiply recorded prices, to simulate Yahoo restating history after a split.
+        #: Multiply the prices, to simulate Yahoo restating history after a split.
         self.price_factor = 1.0
 
     def history(self, symbol: str, start: date | None, end: date | None) -> pd.DataFrame:
         self.calls.append(("history", symbol, start, end))
-        file = FIXTURES / "yahoo" / f"history_{symbol}.json"
-        if not file.exists():
+        if symbol != made_up.SYMBOL:
             raise TickerNotFound(symbol)
-        frame = pd.DataFrame.from_records(json.loads(file.read_text("utf-8")))
-        stamps = pd.to_datetime(frame.pop("Date"), utc=True).dt.tz_convert("Asia/Kuala_Lumpur")
-        frame.index = pd.DatetimeIndex(stamps, name="Date")
+        frame = made_up.daily_bars()
         frame[["Open", "High", "Low", "Close", "Adj Close"]] *= self.price_factor
         if start is not None and end is not None:
             days = frame.index.tz_localize(None).normalize()
@@ -73,13 +71,10 @@ class RecordedYF:
 
     def search(self, query: str) -> list[dict[str, Any]]:
         self.calls.append(("search", query))
-        file = FIXTURES / "yahoo" / f"search_{query}.json"
-        if not file.exists():
-            raise AssertionError(f"search was never recorded: {query}")
-        return list(json.loads(file.read_text("utf-8")))
+        return made_up.SEARCHES[query]
 
     def screen(self, sector: str | None, offset: int, size: int) -> dict[str, Any]:
         self.calls.append(("screen", sector, offset, size))
-        recorded = json.loads((FIXTURES / "yahoo" / "screen.json").read_text("utf-8"))
-        quotes = recorded[sector or "_all"]
+        everything = [quote for quotes in made_up.LISTINGS.values() for quote in quotes]
+        quotes = made_up.LISTINGS[sector] if sector else everything
         return {"total": len(quotes), "quotes": quotes[offset : offset + size]}

@@ -94,7 +94,7 @@ class Yahoo(Source):
         bars = bars.loc[(bars.index >= pd.Timestamp(start)) & (bars.index <= pd.Timestamp(end))]
         bars = bars.dropna(subset=["open", "high", "low", "close"], how="all")  # no trading
         bars = self._complete(bars, ticker)
-        # Yahoo serves 32-bit floats (8.670000076...); Bursa ticks are 0.005 at the finest.
+        # Yahoo serves 32-bit floats (2.4900000095...); Bursa ticks are 0.005 at the finest.
         bars[["open", "high", "low", "close"]] = bars[["open", "high", "low", "close"]].round(4)
         return bars
 

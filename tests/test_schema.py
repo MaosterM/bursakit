@@ -79,17 +79,17 @@ def test_empty_frames_still_carry_the_dtypes(kind: str) -> None:
 
 def test_listings_keep_leading_zeros_and_allow_unknown_sector() -> None:
     raw = pd.DataFrame(
-        {"name": ["INARI", "MAYBANK"], "company": [None, "Malayan Banking Berhad"],
+        {"name": ["SAMPEL", "CONTOH"], "company": [None, "Contoh Berhad"],
          "sector": ["Technology", None], "market": [None, None]},
-        index=["0166", "1155"],
+        index=["0500", "1234"],
     )  # fmt: skip
     out = validate(raw, LISTINGS)
-    assert out.index.tolist() == ["0166", "1155"]
+    assert out.index.tolist() == ["0500", "1234"]
     assert out.index.name == "code"
-    assert pd.isna(out.loc["1155", "sector"])
+    assert pd.isna(out.loc["1234", "sector"])
     assert all(str(dtype) == "string" for dtype in out.dtypes)
 
-    raw.loc["1155", "name"] = None
+    raw.loc["1234", "name"] = None
     with pytest.raises(SchemaError, match="'name' has missing values"):
         validate(raw, LISTINGS)
 

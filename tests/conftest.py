@@ -1,4 +1,4 @@
-"""Every test runs offline, against recorded responses and a throwaway cache."""
+"""Every test runs offline, against stand-in sources and a throwaway cache."""
 
 from __future__ import annotations
 
@@ -12,16 +12,16 @@ import pytest
 
 from bursakit import _util, policy, router
 from bursakit.sources import Yahoo
-from tests.replay import FixtureTransport, RecordedYF
+from tests.replay import FixtureTransport, MadeUpYF
 
-#: "Today" for the suite. Later than every recorded row, so all of it is settled.
+#: "Today" for the suite. Later than every stored row, so all of it is settled.
 TODAY = date(2025, 1, 15)
 
 
 @dataclass
 class Offline:
     transport: FixtureTransport
-    yf: RecordedYF
+    yf: MadeUpYF
     slept: list[float] = field(default_factory=list)
 
 
@@ -34,7 +34,7 @@ def offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Offline
     monkeypatch.setenv("BURSAKIT_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setattr(_util, "today", lambda: TODAY)
 
-    world = Offline(FixtureTransport(), RecordedYF())
+    world = Offline(FixtureTransport(), MadeUpYF())
     monkeypatch.setattr(policy, "transport", world.transport)
     monkeypatch.setattr(policy, "sleep", world.slept.append)
     policy.reset()
