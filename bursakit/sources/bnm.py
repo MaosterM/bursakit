@@ -35,14 +35,14 @@ class BNM(Source):
     terms: ClassVar[str] = "https://www.bnm.gov.my/terms-of-use-bnm-datasets"
 
     def _get(self, path: str, params: dict[str, str] | None = None) -> Any:
-        """The ``data`` member of a response, or ``None`` on "No records found"."""
+        """The ``data`` member of a response, or ``None`` when BNM has no records."""
         try:
             body = policy.get_json(self.name, f"{BASE}{path}", params=params, headers=HEADERS)
         except policy.HTTPNotFound:
             return None
         if not isinstance(body, dict) or "data" not in body:
             raise SourceUnavailable(f"bnm: no 'data' in response for {path}", source=self.name)
-        return body["data"]
+        return body["data"] or None  # an empty list also means "no records"
 
     def opr(self, start: date, end: date) -> pd.DataFrame:
         records: dict[str, dict[str, Any]] = {}

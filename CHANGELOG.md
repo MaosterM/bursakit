@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: when `macro.fx()` fell back to Bank Negara Malaysia, it failed if the range included a
+  month with no rates, such as a month that has just started. That month is now skipped and the
+  others are returned.
+
 ## 0.1.3 (2026-12-27)
 
 - Fixed: asking for prices earlier than what is cached could return one series on two price
