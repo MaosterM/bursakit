@@ -14,10 +14,10 @@ from bursakit.schema import DIVIDENDS, FX, LISTINGS, OPR, PRICES, validate
 from bursakit.sources import BNM, DataGovMy, Source, Yahoo
 from bursakit.tickers import Ticker
 from tests.conftest import Offline
-from tests.replay import RecordedYF, request_key
+from tests.replay import MadeUpYF, request_key
 
 D = date.fromisoformat
-MAYBANK = Ticker("1155")
+CONTOH = Ticker("1234")
 
 
 @pytest.fixture
@@ -29,24 +29,24 @@ def yahoo(offline: Offline) -> Yahoo:
 
 
 def test_yahoo_prices_match_the_schema(yahoo: Yahoo) -> None:
-    raw = yahoo.prices(MAYBANK, D("2024-01-01"), D("2024-01-31"))
+    raw = yahoo.prices(CONTOH, D("2024-01-01"), D("2024-01-31"))
     out = validate(raw, PRICES, source="yahoo")
 
     assert out.index.min() == pd.Timestamp("2024-01-02")
     assert out.index.max() == pd.Timestamp("2024-01-31")
     assert out.index.tz is None
     assert out.iloc[0].to_dict() == {
-        "open": 8.89, "high": 8.92, "low": 8.83, "close": 8.92, "volume": 6414300,
+        "open": 2.58, "high": 2.6, "low": 2.57, "close": 2.59, "volume": 100257,
     }  # fmt: skip
 
 
 def test_yahoo_range_is_inclusive_and_clipped(yahoo: Yahoo) -> None:
-    out = yahoo.prices(MAYBANK, D("2024-01-03"), D("2024-01-05"))
+    out = yahoo.prices(CONTOH, D("2024-01-03"), D("2024-01-05"))
     assert [stamp.strftime("%m-%d") for stamp in out.index] == ["01-03", "01-04", "01-05"]
 
 
 def test_yahoo_weekend_is_an_empty_frame_not_an_error(yahoo: Yahoo) -> None:
-    out = validate(yahoo.prices(MAYBANK, D("2024-01-06"), D("2024-01-07")), PRICES)
+    out = validate(yahoo.prices(CONTOH, D("2024-01-06"), D("2024-01-07")), PRICES)
     assert out.empty
 
 
@@ -57,26 +57,26 @@ def test_yahoo_unknown_ticker(yahoo: Yahoo) -> None:
 
 
 def test_yahoo_dividends(yahoo: Yahoo) -> None:
-    out = validate(yahoo.dividends(MAYBANK), DIVIDENDS, source="yahoo")
+    out = validate(yahoo.dividends(CONTOH), DIVIDENDS, source="yahoo")
     assert out["amount"].to_dict() == {
-        pd.Timestamp("2023-03-13"): 0.30,
-        pd.Timestamp("2023-09-14"): 0.29,
-        pd.Timestamp("2024-03-13"): 0.31,
-        pd.Timestamp("2024-09-11"): 0.29,
+        pd.Timestamp("2023-03-15"): 0.06,
+        pd.Timestamp("2023-09-15"): 0.05,
+        pd.Timestamp("2024-03-15"): 0.07,
+        pd.Timestamp("2024-09-13"): 0.05,
     }
 
 
 def test_yahoo_rejects_a_history_without_the_expected_columns() -> None:
-    class Renamed(RecordedYF):
+    class Renamed(MadeUpYF):
         def history(self, symbol: str, start: date | None, end: date | None) -> pd.DataFrame:
             return super().history(symbol, start, end).rename(columns={"Close": "Last"})
 
     with pytest.raises(SourceUnavailable, match="lacks columns"):
-        Yahoo(Renamed()).prices(MAYBANK, D("2024-01-01"), D("2024-01-31"))
+        Yahoo(Renamed()).prices(CONTOH, D("2024-01-01"), D("2024-01-31"))
 
 
-class Holes(RecordedYF):
-    """Recorded history with values blanked out, as Yahoo sometimes serves it."""
+class Holes(MadeUpYF):
+    """Made-up history with values blanked out, as Yahoo sometimes serves it."""
 
     def __init__(self, holes: dict[str, str]) -> None:
         super().__init__()
@@ -93,15 +93,15 @@ class Holes(RecordedYF):
 def test_yahoo_drops_an_incomplete_row_and_keeps_the_rest(
     yahoo: Yahoo, caplog: pytest.LogCaptureFixture
 ) -> None:
-    whole = yahoo.prices(MAYBANK, D("2024-01-01"), D("2024-01-31"))
+    whole = yahoo.prices(CONTOH, D("2024-01-01"), D("2024-01-31"))
     holes = Yahoo(Holes({"2024-01-03": "Volume", "2024-01-10": "Close"}))
     with caplog.at_level("WARNING", logger="bursakit"):
-        out = validate(holes.prices(MAYBANK, D("2024-01-01"), D("2024-01-31")), PRICES)
+        out = validate(holes.prices(CONTOH, D("2024-01-01"), D("2024-01-31")), PRICES)
 
     gone = [pd.Timestamp("2024-01-03"), pd.Timestamp("2024-01-10")]
     pd.testing.assert_frame_equal(out, validate(whole.drop(index=gone), PRICES))
     assert caplog.messages == [
-        "yahoo: dropped 2 incomplete row(s) for 1155.KL: 2024-01-03, 2024-01-10"
+        "yahoo: dropped 2 incomplete row(s) for 1234.KL: 2024-01-03, 2024-01-10"
     ]
 
 
@@ -109,13 +109,13 @@ def test_yahoo_complete_history_logs_nothing(
     yahoo: Yahoo, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level("DEBUG", logger="bursakit"):
-        yahoo.prices(MAYBANK, D("2024-01-01"), D("2024-01-31"))
+        yahoo.prices(CONTOH, D("2024-01-01"), D("2024-01-31"))
     assert caplog.messages == []
 
 
 def test_yahoo_lookup(yahoo: Yahoo) -> None:
-    assert yahoo.lookup("maybank") == Ticker("1155", "MAYBANK")
-    assert yahoo.lookup("TENAGA") == Ticker("5347", "TENAGA")
+    assert yahoo.lookup("contoh") == Ticker("1234", "CONTOH")
+    assert yahoo.lookup("SAMPEL") == Ticker("1300", "SAMPEL")
     with pytest.raises(TickerNotFound):
         yahoo.lookup("PUBLIC")  # matches exist, none of them on Bursa
 
@@ -123,12 +123,13 @@ def test_yahoo_lookup(yahoo: Yahoo) -> None:
 def test_yahoo_listings_page_through_every_sector(yahoo: Yahoo, offline: Offline) -> None:
     out = validate(yahoo.listings(), LISTINGS, source="yahoo")
 
-    maybank = out.loc["1155"]
-    assert maybank[["name", "company", "sector"]].tolist() == [
-        "MAYBANK", "Malayan Banking Berhad", "Financial Services",
+    contoh = out.loc["1234"]
+    assert contoh[["name", "company", "sector"]].tolist() == [
+        "CONTOH", "Contoh Berhad", "Financial Services",
     ]  # fmt: skip
-    assert out.index.is_unique and "0001" in out.index
+    assert out.index.is_unique and "0500" in out.index
     assert out["sector"].nunique() == 11
+    assert pd.isna(out.loc["1234PA", "company"])  # a longer code, and no company name
     assert out["market"].isna().all()
     screens = [call for call in offline.yf.calls if call[0] == "screen"]
     assert ("screen", "Financial Services", 20, 20) in screens  # second page of a sector
@@ -138,15 +139,15 @@ def test_yahoo_listings_page_through_every_sector(yahoo: Yahoo, offline: Offline
 def test_yahoo_listings_keep_unclassified_companies() -> None:
     class Stub:
         def screen(self, sector: str | None, offset: int, size: int) -> dict[str, Any]:
-            quotes = [{"symbol": "1155.KL", "shortName": "MAYBANK", "longName": "Malayan Banking"}]
+            quotes = [{"symbol": "1234.KL", "shortName": "CONTOH", "longName": "Contoh Berhad"}]
             if sector is None:
-                quotes += [{"symbol": "9999.KL"}, {"symbol": "D05.SI", "shortName": "DBS"}]
+                quotes += [{"symbol": "9999.KL"}, {"symbol": "CONTOH.SI", "shortName": "CONTOH"}]
             elif sector != "Financial Services":
                 quotes = []
             return {"total": len(quotes), "quotes": quotes[offset:]}
 
     out = validate(Yahoo(Stub()).listings(), LISTINGS)  # type: ignore[arg-type]
-    assert out.index.tolist() == ["1155", "9999"]
+    assert out.index.tolist() == ["1234", "9999"]
     assert out.loc["9999", "name"] == "9999" and pd.isna(out.loc["9999", "sector"])
 
     class Empty:

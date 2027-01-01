@@ -329,7 +329,7 @@ def test_a_frame_that_fails_the_schema_is_never_stored(source: FakeSource) -> No
 
 def dividends() -> tuple[pd.DataFrame, str]:
     frame = pd.DataFrame(
-        {"amount": [0.3, 0.29]}, index=pd.to_datetime(["2023-03-13", "2023-09-14"])
+        {"amount": [0.06, 0.05]}, index=pd.to_datetime(["2023-03-15", "2023-09-15"])
     )
     return frame, "fake"
 
@@ -355,23 +355,23 @@ def test_frames_are_cached_until_their_ttl(clock: list[float]) -> None:
 def test_listing_codes_survive_the_round_trip() -> None:
     def fetch() -> tuple[pd.DataFrame, str]:
         frame = pd.DataFrame(
-            {"name": ["INARI"], "company": [None], "sector": ["Technology"], "market": [None]},
-            index=["0166"],
+            {"name": ["SAMPEL"], "company": [None], "sector": ["Technology"], "market": [None]},
+            index=["0500"],
         )
         return frame, "fake"
 
     cache.frame("listings", "all", fetch)
     cached, _ = cache.frame("listings", "all", fetch)
-    assert cached.index.tolist() == ["0166"]
-    assert pd.isna(cached.loc["0166", "market"])
+    assert cached.index.tolist() == ["0500"]
+    assert pd.isna(cached.loc["0500", "market"])
 
 
 def test_values_expire(clock: list[float]) -> None:
-    cache.put_value("alias", "MAYBANK", {"code": "1155"}, source="fake")
-    assert cache.get_value("alias", "MAYBANK") == {"code": "1155"}
-    assert cache.get_value("alias", "TENAGA") is None
+    cache.put_value("alias", "CONTOH", {"code": "1234"}, source="fake")
+    assert cache.get_value("alias", "CONTOH") == {"code": "1234"}
+    assert cache.get_value("alias", "SAMPEL") is None
     clock[0] += cache.TTL["alias"] + 1
-    assert cache.get_value("alias", "MAYBANK") is None
+    assert cache.get_value("alias", "CONTOH") is None
 
 
 def test_clear_and_info(source: FakeSource, monkeypatch: pytest.MonkeyPatch) -> None:

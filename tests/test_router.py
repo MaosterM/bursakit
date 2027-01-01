@@ -85,7 +85,7 @@ def test_ticker_not_found_is_not_disguised_as_an_outage() -> None:
 
 
 def test_lookup_returns_the_ticker_and_its_source() -> None:
-    assert router.lookup("MAYBANK") == (Ticker("1155", "MAYBANK"), "yahoo")
+    assert router.lookup("CONTOH") == (Ticker("1234", "CONTOH"), "yahoo")
 
 
 def test_a_source_that_lacks_the_data_type_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
