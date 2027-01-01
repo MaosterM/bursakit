@@ -33,10 +33,7 @@ import bursakit as bk
 
 # Daily prices. 1155, "1155.KL" and "MAYBANK" are the same ticker.
 df = bk.prices("MAYBANK", start="2024-01-01", end="2024-12-31")
-#               open  high   low  close    volume
-# date
-# 2024-01-02    8.89  8.92  8.83   8.92   6414300
-# 2024-01-03    8.92  8.93  8.88   8.89   8678500
+# One row per trading day: open, high, low and close in MYR, and volume.
 
 bk.dividends("1155")  # ex-date index, amount per share in MYR
 bk.listings()  # code index: name, company, sector, market
@@ -161,13 +158,14 @@ Set `BURSAKIT_CACHE_DIR` to move it.
 git clone https://github.com/MaosterM/bursakit
 cd bursakit
 pip install -e ".[dev]"
-pytest              # offline, replays recorded responses
+pytest              # offline
 ruff check .
 mypy
 ```
 
-Tests block network access. `python tests/record_fixtures.py` re-records the fixtures from
-the live sources.
+Tests block network access. `python tests/record_fixtures.py` re-records the Bank Negara and
+data.gov.my fixtures from the live sources. Share prices, dividends and listings in the tests
+are made up, because Yahoo's data must not be redistributed.
 
 `pytest tests_live` asks the real sources for a little data and checks the answers still fit
 the schemas. It needs network access and is not part of plain `pytest`. A GitHub Actions
